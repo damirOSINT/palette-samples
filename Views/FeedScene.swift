@@ -258,6 +258,9 @@ private struct FeedCard: View {
     #endif
     .sheet(isPresented: $commentsOpen) {
       FeedComments(post: $post)
+        .dynamicTypeSize(textSize)
+        .presentationDetents(largeText ? [.large] : [.fraction(0.62), .large])
+        .presentationDragIndicator(largeText ? .hidden : .visible)
     }
     .onChange(of: active) { if !active { heart = nil } }
   }
@@ -280,6 +283,16 @@ private struct FeedCard: View {
         }
     } else {
       FeedClip(paused: !active || paused || commentsOpen)
+        .overlay(alignment: .trailing) {
+          LinearGradient(
+            stops: [
+              .init(color: .clear, location: 0),
+              .init(color: .black.opacity(0.52), location: 0.72),
+              .init(color: .black.opacity(0.52), location: 1),
+            ], startPoint: .leading, endPoint: .trailing)
+            .frame(width: largeText ? 165 : 128)
+            .allowsHitTesting(false)
+        }
         .overlay {
           if paused && active {
             Image(systemName: "play.fill").font(.largeTitle).opacity(0.8)

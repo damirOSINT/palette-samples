@@ -5,7 +5,6 @@ struct FeedComments: View {
   @Environment(Demo.self) private var demo
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.dynamicTypeSize) private var textSize
   @Binding var post: FeedPost
   @FocusState private var writing: Bool
 
@@ -64,20 +63,19 @@ struct FeedComments: View {
       .navigationTitle("Комментарии")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarItem(placement: .cancellationAction) {
           Button("Закрыть", systemImage: "xmark") { dismiss() }
             .accessibilityIdentifier("comments.close")
         }
       }
     }
     .environment(\.colorScheme, demo.p.dark ? .dark : .light)
-    .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.fraction(0.62), .large])
-    .presentationDragIndicator(.visible)
   }
 
   private var composer: some View {
     HStack(alignment: .bottom, spacing: 8) {
-      TextField("Добавить комментарий…", text: $post.draft, axis: .vertical)
+      TextField("Добавить комментарий…", text: $post.draft,
+        prompt: Text("Добавить комментарий…").foregroundStyle(demo.secondaryInk), axis: .vertical)
         .lineLimit(1...4).focused($writing)
         .font(demo.p.look.font.face(.body))
         .foregroundStyle(demo.ink)
