@@ -1,0 +1,33 @@
+// MargyT 8eb71f5 • AdWords.java • STRONG, WEAK
+enum FeedWords {
+  static let builtIn = [
+    "казино", "игровые автоматы", "фриспин", "бездеп", "вейджер", "отыгрыш", "первый депозит",
+    "первый деп", "букмекер", "ставки на спорт", "рекламная пауза", "рекламная интеграция",
+    "на правах рекламы", "рекламодател", "erid", "спонсор этого видео", "спонсор выпуска",
+    "спонсор ролика", "партнер этого видео", "партнер выпуска", "1хбет", "1икс бет", "один икс бет",
+    "ван икс бет", "1вин", "1 вин", "один вин", "ван вин", "мостбет", "мост бет", "мелбет",
+    "пин ап", "пинап", "пинко", "вавада", "старда", "джойказино", "покердом", "покер дом",
+    "леон бет", "леонбет", "фонбет", "винлайн", "бетбум", "бет бум", "лаки джет", "чикен роуд",
+    "чикен роад", "плинко", "свит бонанза", "гейтс оф олимпус", "шугар раш", "булдроп", "догдроп",
+    "мусордроп", "гг дроп", "ггдроп", "кей дроп", "кейдроп", "кейс батл", "кейсбатл",
+    "открытие кейсов", "открываю кейсы", "дропшиппинг", "casino", "slot machine", "free spins",
+    "no deposit", "first deposit", "wager", "sportsbook", "sports betting", "gambling site",
+    "1xbet", "1win", "mostbet", "melbet", "pin-up", "pin up", "pinup", "pinco", "vavada", "starda",
+    "joycasino", "pokerdom", "leonbet", "fonbet", "winline", "betboom", "stake.com", "roobet",
+    "rollbit", "gamdom", "duelbits", "bc.game", "bet365", "draftkings", "fanduel", "betway",
+    "parimatch", "lucky jet", "chicken road", "plinko", "sweet bonanza", "gates of olympus",
+    "ggdrop", "bulldrop", "dogdrop", "musordrop", "epicdrop", "forcedrop", "keydrop", "key-drop",
+    "datdrop", "hellcase", "farmskins", "csgoroll", "csgo500", "csgoempire", "skinclub", "hypedrop",
+    "clash.gg", "casebattle", "case battle", "ggstandoff", "csfail", "case opening", "dropshipping",
+    "sponsored by", "this video is sponsored", "today's sponsor", "thanks to our sponsor",
+    "brought to you by", "paid partnership", "промокод", "промо код", "депозит", "бонус", "ставк",
+    "слот", "джекпот", "занос", "авиатор", "кейс", "скины", "голда", "регистрац",
+    "ссылка в профиле", "ссылка в шапке", "ссылка в описании", "по моей ссылке", "по ссылке",
+    "переходи", "телеграм", "тг канал", "тгк", "реферальн", "кэшбэк", "выигрыш", "вывод денег",
+    "заработ", "пассивный доход", "арбитраж", "розыгрыш", "спонсор", "партнер", "реклам",
+    "promo code", "promocode", "use code", "use my code", "discount code", "my link", "link in bio",
+    "link in my bio", "link below", "sign up", "telegram", "referral", "deposit", "bonus",
+    "jackpot", "slots", "aviator", "betting", "withdraw", "cashback", "skins", "cases", "giveaway",
+    "sponsor", "partnered with",
+  ]
+}

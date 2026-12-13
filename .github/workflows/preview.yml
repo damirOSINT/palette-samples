@@ -1,0 +1,63 @@
+name: iOS UI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      include_ipad:
+        description: Include iPad screenshots
+        type: boolean
+        default: false
+      ipad_closed:
+        description: Capture only iPad after dismissing the support card
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: macos-26
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check UI copy
+        run: python3 Support/check_ui_copy.py
+      - name: Test model
+        run: swift test
+      - name: Build SwiftUI
+        run: |
+          command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          (cd Host && xcodegen generate)
+          xcodebuild -project Host/MargyT.xcodeproj -scheme MargyT -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath .derived build
+          mkdir -p captures
+          ditto -c -k --keepParent .derived/Build/Products/Debug-iphonesimulator/MargyT.app captures/MargyT-simulator.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MargyT-Simulator
+          path: captures/MargyT-simulator.zip
+      - name: Launch iPhone
+        if: ${{ !inputs.ipad_closed }}
+        timeout-minutes: 19
+        run: bash Support/capture.sh iPhone
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() && !inputs.ipad_closed }}
+        with:
+          name: iPhone
+          path: captures/iPhone*.png
+          if-no-files-found: error
+      - name: Release iPhone simulator
+        if: ${{ !inputs.ipad_closed }}
+        timeout-minutes: 1
+        continue-on-error: true
+        run: xcrun simctl shutdown all
+      - name: Launch iPad
+        if: ${{ inputs.include_ipad || inputs.ipad_closed }}
+        timeout-minutes: 8
+        run: bash Support/capture.sh iPad ${{ inputs.ipad_closed && '--preview-banner-closed' || '' }}
+      - uses: actions/upload-artifact@v6
+        if: ${{ inputs.include_ipad || inputs.ipad_closed }}
+        with:
+          name: iPad
+          path: captures/iPad*.png
+          if-no-files-found: error
