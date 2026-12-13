@@ -95,3 +95,58 @@ import Testing
   #expect(minimal.active(.community) == nil)
   #expect(minimal.visibleItems(music: true) == [.home, .create])
 }
+
+@Test func doubleTapNeverUnlikesOrChangesAnotherPost() {
+  var posts = [FeedPost(id: .portrait), FeedPost(id: .video)]
+  let initial = posts[0].likeCount
+  posts[0].like()
+  posts[0].like()
+  #expect(posts[0].likeCount == initial + 1)
+  #expect(!posts[1].liked)
+  posts[0].liked.toggle()
+  #expect(posts[0].likeCount == initial)
+}
+
+@Test func localCommentsAndDrafts() {
+  var post = FeedPost(id: .video)
+  post.draft = "   \n "
+  post.send()
+  #expect(post.comments.isEmpty)
+  post.draft = "  🐰  "
+  post.send()
+  post.send()
+  #expect(post.comments.map(\.text) == ["🐰"])
+  #expect(post.draft.isEmpty)
+  post.draft = "🐰"
+  post.send()
+  #expect(Set(post.comments.map(\.id)).count == 2)
+  #expect(FeedPost(id: .portrait).comments.isEmpty)
+}
+
+@Test(arguments: FeedOptions.effects.indices)
+func pageMotionBoundaries(effect: Int) {
+  func motion(_ p: Double, reduced: Bool = false) -> PageMotion {
+    PageMotion(position: p, effect: effect, strength: 100, depth: true, reduceMotion: reduced)
+  }
+  for p in [-1.1, -1, -0.03, 0, 0.03, 1, 1.1] {
+    #expect(motion(p) == motion(0))
+  }
+  #expect(motion(-0.5, reduced: true) == motion(0))
+  #expect(motion(-0.5).scale < 1)
+  #expect(motion(-0.99).dim <= 1)
+}
+
+@Test func pageMotionMatchesAndroidAtHalfProgress() {
+  func effect(_ index: Int, _ p: Double = -0.515, strength: Int = 100) -> PageMotion {
+    PageMotion(position: p, effect: index, strength: strength, depth: false, reduceMotion: false)
+  }
+  #expect(effect(0).scale == 1)
+  #expect(effect(1).angle == 45)
+  #expect(effect(1, 0.515).pivot == 0)
+  #expect(effect(2).scale == 0.875)
+  #expect(effect(3).offset == 0.5)
+  #expect(effect(3, 0.515).offset == 0)
+  #expect(effect(4).scale == 0.925)
+  #expect(effect(5).angle == -15)
+  #expect(effect(6, strength: 50).dim == 0.25)
+}

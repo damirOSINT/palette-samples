@@ -36,105 +36,87 @@ struct FeedPage: View {
   }
 }
 
-// Local illustration of the Android repost layout, without a live user session.
 struct FeedScene: View {
   @Environment(Demo.self) private var demo
   @Environment(\.dismiss) private var dismiss
-  @State private var paused = false
-  @State private var showControls = false
   @Environment(\.dynamicTypeSize) private var textSize
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-  @Environment(\.accessibilityReduceTransparency) private var solidBackgrounds
-  private var largeText: Bool { textSize.isAccessibilitySize }
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var following = false
-  @State private var liked = false
-  @State private var saved = false
   @State private var activeTab: FeedNavigation.Tab = .forYou
-  var embedded = false
-  var portraitStill = false
-  private var creator: Image {
-    portraitStill ? Image(resource: "Maskx", type: "jpg") : Image(resource: "dingus21")
+  @State private var posts: [FeedPost]
+  @State private var position: FeedPost.Source?
+  @State private var paused = false
+  @State private var showControls = false
+  private let embedded: Bool
+  private var options: FeedOptions { demo.p.currentFeed }
+  private var largeText: Bool { textSize.isAccessibilitySize }
+
+  init(embedded: Bool = false, portraitStill: Bool = false) {
+    self.embedded = embedded
+    let video = FeedPost(id: .video)
+    let still = FeedPost(id: .portrait)
+    _posts = State(initialValue: portraitStill ? [still, video] : [video, still])
   }
 
-  private var options: FeedOptions { demo.p.currentFeed }
   var body: some View {
     GeometryReader { geo in
-      let compact = geo.size.height < 625
       let wide = !embedded && geo.size.width >= 680
-      let margin: CGFloat = wide ? 28 : 12
-      VStack(spacing: 0) {
-        header(wide: wide).shadow(color: .black.opacity(0.42), radius: 2, y: 1).padding(
-          .horizontal, margin - 6)
-        Spacer(minLength: 0)
-        HStack(alignment: .bottom) {
-          if largeText {
-            ScrollView {
-              caption.frame(maxWidth: .infinity, alignment: .leading).padding(10)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: geo.size.height * 0.53)
-            .background(
-              .black.opacity(solidBackgrounds ? 1 : 0.76), in: RoundedRectangle(cornerRadius: 16))
-          } else {
-            caption
-          }
-          Spacer(minLength: 0)
-          rail(compact: compact || largeText)
-        }.padding(.leading, margin).padding(.trailing, margin - 6).padding(
-          .bottom, compact ? 8 : 18)
-        FeedBar(music: options.music, wide: wide)
-          .frame(maxWidth: wide ? min(720, geo.size.width * 0.80) : .infinity)
-          .padding(.horizontal, 7).padding(.bottom, embedded ? 16 : (wide ? 8 : -3))
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background {
-        if portraitStill {
-          GeometryReader { frame in
-            Image(resource: "GubbyPortrait", type: "jpg").resizable().scaledToFill()
-              .frame(width: frame.size.width, height: frame.size.height)
+      let bottom = embedded ? 16.0 : (wide ? 8.0 : -3.0)
+      let inset = (embedded ? 0 : geo.safeAreaInsets.bottom) + bottom + (wide ? 64 : 56)
+      let effect = options.effect
+      let depth = options.depth
+      let strength = options.strength
+      let reduced = reduceMotion
+      ZStack {
+        ScrollView(.vertical) {
+          LazyVStack(spacing: 0) {
+            ForEach($posts) { $post in
+              FeedCard(
+                post: $post, paused: $paused, showControls: $showControls,
+                active: post.id == (position ?? posts.first?.id), wide: wide, bottomInset: inset
+              )
+              .containerRelativeFrame([.horizontal, .vertical])
               .clipped()
-              .overlay {
-                LinearGradient(
-                  stops: [
-                    .init(color: .black.opacity(0.48), location: 0),
-                    .init(color: .clear, location: 0.18),
-                    .init(color: .clear, location: 0.64),
-                    .init(color: .black.opacity(0.55), location: 1),
-                  ], startPoint: .top, endPoint: .bottom)
-              }
-          }.ignoresSafeArea().contentShape(Rectangle())
-            .onTapGesture { showControls.toggle() }
-            .accessibilityHidden(true)
-        } else {
-          FeedClip(paused: paused)
-            .ignoresSafeArea(edges: embedded ? [] : .all)
-            .contentShape(Rectangle())
-            .onTapGesture { paused.toggle() }
-            .accessibilityLabel(paused ? "Воспроизвести видео" : "Приостановить видео")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { paused.toggle() }
-            .overlay {
-              if paused {
-                Image(systemName: "play.fill").font(.largeTitle).opacity(0.8)
-                  .shadow(radius: 3).allowsHitTesting(false)
+              .visualEffect { view, proxy in
+                let h = max(1, proxy.size.height)
+                let y = proxy.frame(in: .scrollView(axis: .vertical)).minY
+                let motion = PageMotion(
+                  position: y / h, effect: effect, strength: strength,
+                  depth: depth, reduceMotion: reduced)
+                return
+                  view
+                  .scaleEffect(motion.scale)
+                  .rotation3DEffect(
+                    .degrees(motion.angle), axis: (x: 1, y: 0, z: 0),
+                    anchor: UnitPoint(x: 0.5, y: motion.pivot), perspective: 1 / 3.5
+                  )
+                  .offset(y: motion.offset * h)
+                  .opacity(1 - motion.dim)
               }
             }
+          }.scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $position, anchor: .center)
+        .scrollIndicators(.hidden)
+        .background(.black)
+        .ignoresSafeArea(.container, edges: embedded ? [] : .all)
+        .onChange(of: position) {
+          paused = false
+          showControls = false
+        }
+        VStack(spacing: 0) {
+          header(wide: wide).shadow(color: .black.opacity(0.42), radius: 2, y: 1)
+            .padding(.horizontal, wide ? 22 : 6)
+          Spacer(minLength: 0)
+          FeedBar(music: options.music, wide: wide)
+            .frame(maxWidth: wide ? min(720, geo.size.width * 0.80) : .infinity)
+            .padding(.horizontal, 7).padding(.bottom, bottom)
         }
       }
     }
     .foregroundStyle(.white).environment(\.colorScheme, .dark)
     .statusBarHidden(options.fullscreen && !embedded)
-    .contentShape(Rectangle())
-    .simultaneousGesture(
-      DragGesture(minimumDistance: 24).onEnded { drag in
-        if !embedded && !largeText && drag.translation.height > 70
-          && drag.translation.height > abs(drag.translation.width)
-        {
-          dismiss()
-        }
-      }
-    )
     .accessibilityAction(.escape) { if !embedded { dismiss() } }
   }
 
@@ -189,6 +171,123 @@ struct FeedScene: View {
     }.padding(.top, embedded ? 12 : (wide ? 10 : 0))
   }
 
+}
+
+private struct FeedCard: View {
+  @Environment(Demo.self) private var demo
+  @Environment(\.dynamicTypeSize) private var textSize
+  @Environment(\.accessibilityReduceTransparency) private var solidBackgrounds
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Binding var post: FeedPost
+  @Binding var paused: Bool
+  @Binding var showControls: Bool
+  let active: Bool
+  let wide: Bool
+  let bottomInset: CGFloat
+  @State private var commentsOpen = false
+  @State private var heart: TapHeart?
+  private var largeText: Bool { textSize.isAccessibilitySize }
+  private var portraitStill: Bool { post.id == .portrait }
+  private var options: FeedOptions { demo.p.currentFeed }
+  private var creator: Image {
+    portraitStill ? Image(resource: "Maskx", type: "jpg") : Image(resource: "dingus21")
+  }
+
+  var body: some View {
+    GeometryReader { geo in
+      let margin: CGFloat = wide ? 28 : 12
+      let compact = geo.size.height - bottomInset < 560
+      ZStack(alignment: .bottom) {
+        media
+          .frame(width: geo.size.width, height: geo.size.height)
+          .clipped()
+          .contentShape(Rectangle())
+          .gesture(
+            SpatialTapGesture(count: 2).exclusively(before: SpatialTapGesture())
+              .onEnded { tap in
+                switch tap {
+                case .first(let event):
+                  post.like()
+                  heart = TapHeart(point: event.location)
+                case .second: singleTap()
+                }
+              }
+          )
+          .accessibilityElement(children: .ignore)
+          .accessibilityAddTraits(.isButton)
+          .accessibilityLabel(
+            portraitStill
+              ? "Показать или скрыть управление"
+              : (paused ? "Воспроизвести видео" : "Приостановить видео")
+          )
+          .accessibilityAction { singleTap() }
+          .accessibilityIdentifier("media.\(post.id.rawValue)")
+          .overlay(alignment: .topLeading) {
+            if let heart {
+              HeartFeedback(reduced: reduceMotion)
+                .position(heart.point)
+                .id(heart.id)
+                .allowsHitTesting(false).accessibilityHidden(true)
+            }
+          }
+        HStack(alignment: .bottom) {
+          if largeText {
+            ScrollView {
+              caption.frame(maxWidth: .infinity, alignment: .leading).padding(10)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: geo.size.height * 0.53)
+            .background(
+              .black.opacity(solidBackgrounds ? 1 : 0.76), in: RoundedRectangle(cornerRadius: 16))
+          } else {
+            caption
+          }
+          Spacer(minLength: 0)
+          rail(compact: compact || largeText)
+        }.padding(.leading, margin).padding(.trailing, margin - 6).padding(
+          .bottom, compact ? 8 : 18
+        )
+        .padding(.bottom, bottomInset)
+      }
+    }
+    #if DEBUG && targetEnvironment(simulator)
+    .onAppear {
+      if active && ProcessInfo.processInfo.arguments.contains("--comments") { commentsOpen = true }
+    }
+    #endif
+    .sheet(isPresented: $commentsOpen) {
+      FeedComments(post: $post)
+    }
+    .onChange(of: active) { if !active { heart = nil } }
+  }
+
+  private func singleTap() {
+    if portraitStill { showControls.toggle() } else { paused.toggle() }
+  }
+
+  @ViewBuilder private var media: some View {
+    if portraitStill {
+      Image(resource: "GubbyPortrait", type: "jpg").resizable().scaledToFill()
+        .overlay {
+          LinearGradient(
+            stops: [
+              .init(color: .black.opacity(0.48), location: 0),
+              .init(color: .clear, location: 0.18),
+              .init(color: .clear, location: 0.64),
+              .init(color: .black.opacity(0.55), location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+        }
+    } else {
+      FeedClip(paused: !active || paused || commentsOpen)
+        .overlay {
+          if paused && active {
+            Image(systemName: "play.fill").font(.largeTitle).opacity(0.8)
+              .shadow(radius: 3).allowsHitTesting(false)
+          }
+        }
+    }
+  }
+
   private var caption: some View {
     VStack(alignment: .leading, spacing: 7) {
       if !options.simple {
@@ -209,38 +308,44 @@ struct FeedScene: View {
     VStack(spacing: compact ? 4 : 12) {
       if !options.simple {
         Button {
-          following.toggle()
+          post.following.toggle()
         } label: {
           ProfilePicture(image: creator, side: 42, border: true)
             .overlay(alignment: .bottom) {
-              Image(systemName: following ? "checkmark" : "plus").font(
+              Image(systemName: post.following ? "checkmark" : "plus").font(
                 .system(size: 13, weight: .bold)
               )
               .foregroundStyle(demo.controlInk)
               .frame(width: 22, height: 22).background(demo.control, in: Circle())
               .symbolEffect(
                 .bounce, options: .nonRepeating,
-                value: demo.p.look.bounce && !reduceMotion && following
+                value: demo.p.look.bounce && !reduceMotion && post.following
               )
               .offset(y: 10)
             }.padding(.bottom, 10).frame(width: 44).contentShape(Rectangle())
-        }.accessibilityLabel(following ? "Отписаться" : "Подписаться")
+        }.accessibilityLabel(post.following ? "Отписаться" : "Подписаться")
       }
       Button {
-        liked.toggle()
+        post.liked.toggle()
       } label: {
-        action("feed_like", liked ? "498" : "497", active: liked)
-      }.accessibilityLabel(liked ? "Убрать отметку Нравится" : "Нравится")
-        .accessibilityValue(liked ? "498" : "497")
-      action("comments", "51").accessibilityElement(children: .ignore).accessibilityLabel(
-        "Комментарии"
-      ).accessibilityValue("51")
+        action("feed_like", String(post.likeCount), active: post.liked)
+      }.accessibilityLabel(post.liked ? "Убрать отметку Нравится" : "Нравится")
+        .accessibilityValue(String(post.likeCount))
+        .accessibilityIdentifier("like.\(post.id.rawValue)")
+        .sensoryFeedback(.impact(weight: .light), trigger: post.liked) { _, liked in liked }
       Button {
-        saved.toggle()
+        commentsOpen = true
       } label: {
-        action("feed_save", saved ? "93" : "92", active: saved)
-      }.accessibilityLabel(saved ? "Убрать из избранного" : "В избранное")
-        .accessibilityValue(saved ? "93" : "92")
+        action("comments", String(post.comments.count))
+      }
+      .accessibilityLabel("Комментарии").accessibilityValue(String(post.comments.count))
+      .accessibilityIdentifier("comments.\(post.id.rawValue)")
+      Button {
+        post.saved.toggle()
+      } label: {
+        action("feed_save", post.saved ? "93" : "92", active: post.saved)
+      }.accessibilityLabel(post.saved ? "Убрать из избранного" : "В избранное")
+        .accessibilityValue(post.saved ? "93" : "92")
       action("feed_share", "69").accessibilityElement(children: .ignore).accessibilityLabel(
         "Поделились"
       ).accessibilityValue("69")
@@ -261,7 +366,9 @@ struct FeedScene: View {
         Image(resource: active ? symbol + "_active" : symbol).resizable().scaledToFit()
           .frame(width: size, height: size)
       }
-      Text(count).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75)
+      Text(count).contentTransition(.numericText())
+        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: count)
+        .font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75)
     }.frame(minWidth: 44, minHeight: 44)
   }
 }
@@ -272,7 +379,8 @@ private struct FeedBubble: View {
     Canvas { context, size in
       let r = size.width / 36
       context.scaleBy(x: r, y: r)
-      context.fill(Path(ellipseIn: CGRect(x: 3, y: 4, width: 30, height: 26)), with: .color(.white))
+      context.fill(
+        Path(ellipseIn: CGRect(x: 3, y: 4, width: 30, height: 26)), with: .color(.white))
       var bubble = Path()
       bubble.move(to: CGPoint(x: 18, y: 18))
       bubble.addLine(to: CGPoint(x: 18, y: 34))

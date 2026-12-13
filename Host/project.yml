@@ -30,3 +30,16 @@ targets:
         product: MargyUI
     scheme:
       gatherCoverageData: false
+      testTargets:
+        - MargyFeedTests
+  MargyFeedTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - FeedUITests.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.margyt.preview.tests
+        TEST_TARGET_NAME: MargyT
+    dependencies:
+      - target: MargyT

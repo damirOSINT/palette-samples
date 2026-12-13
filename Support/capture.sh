@@ -48,8 +48,14 @@ scene_capture() {
 }
 if [[ $family == iPhone && $# == 1 ]]; then
   xcrun simctl status_bar "$device" override --time 9:41 || true
-  scene_capture Home Home
+  scene_capture Feed FeedMintGlass --custom
+  scene_capture Feed Comments --custom --comments
+  scene_capture Feed CommentsLarge --large-type --comments
+  scene_capture Feed FeedVice --vice
+  scene_capture Feed FeedLarge --custom --large-type
+  scene_capture Video FeedVideo
   scene_capture FeedSettings FeedSettings
+  scene_capture Home Home
   scene_capture Appearance Appearance
   scene_capture Appearance AppearanceLight --light
   scene_capture Appearance AppearanceBlack --black
@@ -57,11 +63,10 @@ if [[ $family == iPhone && $# == 1 ]]; then
   scene_capture Options AppearanceOptions --vice
   scene_capture Colours Colours --custom
   scene_capture Icons Icons
-  scene_capture Feed FeedVice --vice
-  scene_capture Feed FeedMintGlass --custom
-  scene_capture Feed FeedLarge --custom --large-type
   scene_capture Home HomeBlack --black
   scene_capture Home HomeVice --vice
+  xcodebuild -project Host/MargyT.xcodeproj -scheme MargyT -configuration Debug \
+    -destination "id=$device" -derivedDataPath .derived -parallel-testing-enabled NO test
   xcrun simctl status_bar "$device" clear || true
   exit 0
 fi
