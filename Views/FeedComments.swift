@@ -9,6 +9,15 @@ struct FeedComments: View {
   @Binding var post: FeedPost
   @FocusState private var writing: Bool
 
+  private var animate: Bool { !reduceMotion && demo.p.look.animateLists }
+  private var rise: CGFloat {
+    switch demo.p.look.strength {
+    case .soft: 7
+    case .normal: 14
+    case .strong: 21
+    }
+  }
+
   var body: some View {
     NavigationStack {
       Group {
@@ -42,7 +51,7 @@ struct FeedComments: View {
                   .accessibilityLabel(comment.liked ? "Убрать отметку Нравится" : "Нравится")
                   .accessibilityAddTraits(comment.liked ? .isSelected : [])
                 }
-                .transition(reduceMotion ? .identity : .offset(y: 14).combined(with: .opacity))
+                .transition(animate ? .offset(y: rise).combined(with: .opacity) : .identity)
               }
             }.padding(.horizontal, 20).padding(.vertical, 12)
           }
@@ -77,7 +86,7 @@ struct FeedComments: View {
         .background(demo.ink.opacity(0.08), in: .rect(cornerRadius: 24))
         .accessibilityIdentifier("comments.draft")
       Button {
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.26)) { post.send() }
+        withAnimation(animate ? .easeOut(duration: 0.26) : nil) { post.send() }
         writing = false
       } label: {
         Image(systemName: "arrow.up").font(.title3.bold())

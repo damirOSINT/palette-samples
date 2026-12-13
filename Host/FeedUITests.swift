@@ -30,7 +30,7 @@ final class FeedUITests: XCTestCase {
     let send = app.buttons["comments.send"]
     XCTAssertTrue(send.waitForExistence(timeout: 5))
     XCTAssertFalse(send.isEnabled)
-    let field = app.descendants(matching: .any)["comments.draft"].firstMatch
+    let field = app.descendants(matching: .any).matching(identifier: "comments.draft").firstMatch
     field.tap()
     field.typeText("Gubby")
     XCTAssertTrue(send.isEnabled)

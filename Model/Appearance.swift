@@ -105,6 +105,11 @@ struct Appearance: Codable, Equatable {
   var avatar = AvatarForm.circle
   var font = ContentFace.system
   var spring = true, bounce = true
+  private var listMotion: Bool?
+  var animateLists: Bool {
+    get { listMotion ?? true }
+    set { listMotion = newValue ? nil : false }
+  }
   var strength = PressStrength.normal
 }
 
@@ -122,5 +127,11 @@ extension Preferences {
     guard let seed = Palette.seeds.first(where: { $0.name == name }) else { return }
     colours.preset = nil
     colours[.accent] = seed.rgb
+  }
+}
+
+extension ThemeColours {
+  var valid: Bool {
+    changes.allSatisfy { ColourRole(rawValue: $0.key) != nil && (0...0xFFFFFF).contains($0.value) }
   }
 }

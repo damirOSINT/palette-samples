@@ -178,6 +178,7 @@ private struct FeedCard: View {
   @Environment(\.dynamicTypeSize) private var textSize
   @Environment(\.accessibilityReduceTransparency) private var solidBackgrounds
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.locale) private var locale
   @Binding var post: FeedPost
   @Binding var paused: Bool
   @Binding var showControls: Bool
@@ -293,7 +294,7 @@ private struct FeedCard: View {
       if !options.simple {
         Repost(author: .narezany)
       }
-      Text(portraitStill ? "Maskx_Shorts" : "dingus21").font(demo.p.look.font.face(.headline))
+      Text(post.id.rawValue).font(demo.p.look.font.face(.headline))
         .foregroundStyle(demo.colour(.nickname, .white))
       Text("Gubby в Forsaken 🐰").font(demo.p.look.font.face(.subheadline))
       if !options.simple {
@@ -328,7 +329,7 @@ private struct FeedCard: View {
       Button {
         post.liked.toggle()
       } label: {
-        action("feed_like", String(post.likeCount), active: post.liked)
+        action("feed_like", post.likeCount, active: post.liked)
       }.accessibilityLabel(post.liked ? "Убрать отметку Нравится" : "Нравится")
         .accessibilityValue(String(post.likeCount))
         .accessibilityIdentifier("like.\(post.id.rawValue)")
@@ -336,17 +337,17 @@ private struct FeedCard: View {
       Button {
         commentsOpen = true
       } label: {
-        action("comments", String(post.comments.count))
+        action("comments", post.comments.count)
       }
       .accessibilityLabel("Комментарии").accessibilityValue(String(post.comments.count))
       .accessibilityIdentifier("comments.\(post.id.rawValue)")
       Button {
         post.saved.toggle()
       } label: {
-        action("feed_save", post.saved ? "93" : "92", active: post.saved)
+        action("feed_save", post.saved ? 93 : 92, active: post.saved)
       }.accessibilityLabel(post.saved ? "Убрать из избранного" : "В избранное")
         .accessibilityValue(post.saved ? "93" : "92")
-      action("feed_share", "69").accessibilityElement(children: .ignore).accessibilityLabel(
+      action("feed_share", 69).accessibilityElement(children: .ignore).accessibilityLabel(
         "Поделились"
       ).accessibilityValue("69")
       if options.dislike { Image(systemName: "hand.thumbsdown.fill").font(.title2) }
@@ -357,7 +358,7 @@ private struct FeedCard: View {
     }.buttonStyle(FeedPress(look: demo.p.look)).frame(width: largeText ? 78 : 48)
   }
 
-  private func action(_ symbol: String, _ count: String, active: Bool = false) -> some View {
+  private func action(_ symbol: String, _ count: Int, active: Bool = false) -> some View {
     let size: CGFloat = options.simple ? 27 : 36
     return VStack(spacing: 0) {
       if symbol == "comments" {
@@ -366,7 +367,7 @@ private struct FeedCard: View {
         Image(resource: active ? symbol + "_active" : symbol).resizable().scaledToFit()
           .frame(width: size, height: size)
       }
-      Text(count).contentTransition(.numericText())
+      Text(options.formatCount(count, locale: locale)).contentTransition(.numericText())
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: count)
         .font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75)
     }.frame(minWidth: 44, minHeight: 44)

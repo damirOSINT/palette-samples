@@ -320,11 +320,7 @@ struct Home: View {
             demo.tint, in: Capsule())
         }.padding().foregroundStyle(.primary).surface(palette.surface)
       }
-      HStack {
-        Text("Экспорт настроек")
-        Spacer()
-        Text("Импорт настроек")
-      }.font(.footnote).foregroundStyle(.secondary).padding()
+      SettingsFiles()
     }.buttonStyle(.plain)
   }
   private func tile(_ title: String, _ icon: String, _ bg: Int, _ angle: Double = 0)

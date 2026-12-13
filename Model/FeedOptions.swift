@@ -90,3 +90,15 @@ extension Preferences {
     }
   }
 }
+
+extension FeedOptions {
+  func formatCount(_ count: Int, locale: Locale) -> String {
+    guard count >= 1_000 else { return String(count) }
+    if numberStyle == 1 || (numberStyle == 2 && count < 1_000_000) {
+      return count.formatted(.number.locale(locale))
+        .replacingOccurrences(of: " ", with: "\u{a0}")
+        .replacingOccurrences(of: "\u{202f}", with: "\u{a0}")
+    }
+    return count.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)).locale(locale))
+  }
+}

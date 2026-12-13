@@ -124,7 +124,8 @@ struct AppearanceSettings: View {
     Section("Анимации интерфейса") {
       Toggle("Пружинящие кнопки", isOn: $model.p.look.spring)
       Toggle("«Подписаться» подпрыгивает", isOn: $model.p.look.bounce)
-      if demo.p.look.spring {
+      Toggle("Плавное появление комментариев и чатов", isOn: $model.p.look.animateLists)
+      if demo.p.look.spring || demo.p.look.animateLists {
         Picker("Сила", selection: $model.p.look.strength) {
           ForEach(PressStrength.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }

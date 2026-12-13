@@ -150,3 +150,15 @@ func pageMotionBoundaries(effect: Int) {
   #expect(effect(5).angle == -15)
   #expect(effect(6, strength: 50).dim == 0.25)
 }
+
+@Test func numberFormats() {
+  var options = FeedOptions()
+  let locale = Locale(identifier: "en_US")
+  #expect(options.formatCount(999, locale: locale) == "999")
+  #expect(options.formatCount(1234, locale: locale) == "1.2K")
+  options.numberStyle = 1
+  #expect(options.formatCount(1234567, locale: locale) == "1,234,567")
+  options.numberStyle = 2
+  #expect(options.formatCount(999999, locale: locale) == "999,999")
+  #expect(options.formatCount(1000000, locale: locale) == "1M")
+}
